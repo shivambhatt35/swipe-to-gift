@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swipe to Gift Prototype (Copy)</title>
+<meta name="claude:search" content="An interactive concept prototype of a gift-shopping concierge inside a phone frame. You describe a recipient, swipe gift cards left or right, compare a Top 3, optionally send a price-free Gift Link for the recipient to choose, get an AI-drafted gift message and check out. A second phone shows the recipient opening the link, comparing three price-free gift ideas together and choosing one. A side panel shows the live gift score and what the deck has learned, like a Tinder-style product picker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work demo: a shipped-looking shopping app, presented live to judges
+   IDEA a phone app beside a presenter's "behind the card" panel, like a product demo on stage
+   PICTURE the phone with a real swipeable card stack; panel shows the live score and learned tastes
+   COLOUR retail blue #0053e2 field, white app surfaces, sunshine #ffc220 accent, ink #0b1b3f
+   TYPE Figtree 800 for titles + Figtree for everything else
+   LAYOUT laptop: phone left, panel right on a blue field; phone width: phone first, panel stacked below */
+:root{color-scheme:light dark;--field:light-dark(#0053e2,#0a2a6b);--bg:light-dark(#eef3fc,#0b1430);--card:light-dark(#ffffff,#111c3d);--ink:light-dark(#0b1b3f,#eaf0ff);--ink2:light-dark(#4a5878,#a9b6d6);--line:light-dark(#dbe3f2,#26345e);--blue:light-dark(#0053e2,#4d8bff);--sun:#ffc220;--good:light-dark(#00804a,#3ddc97);--bad:light-dark(#c4302b,#ff7a74);--chip:light-dark(#eef3fc,#1a2850)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--field);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,380px) minmax(0,380px) minmax(300px,1fr);gap:clamp(18px,2.4vw,40px);max-width:1400px;margin:0 auto;padding:clamp(14px,2vw,26px) max(16px,3vw);align-items:start}
+.head{grid-column:1/-1;color:#fff;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:end}
+.head h1{margin:0;font-size:clamp(26px,2.6vw,34px);line-height:1.05;letter-spacing:-.02em;font-weight:800}
+.head p{margin:2px 0 0;color:#dce7ff;max-width:62ch;font-size:14px}
+.note{font-size:13px;color:#cfdcff}
+.pcol{display:flex;flex-direction:column;gap:10px}
+.who{color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+.who span{background:rgba(255,255,255,.16);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+.phone{background:#0b1b3f;border-radius:44px;padding:12px;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.screen{background:var(--bg);border-radius:34px;height:min(760px,calc(100svh - 228px));min-height:540px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.status{display:flex;justify-content:space-between;padding:10px 24px 4px;font-size:13px;font-weight:600}
+.bar{display:flex;align-items:center;gap:10px;padding:6px 16px 10px;border-bottom:1px solid var(--line)}
+.bar b{font-size:17px}
+.back{border:0;background:none;width:36px;height:36px;border-radius:50%;font-size:20px}
+.back:hover{background:var(--chip)}
+.body{flex:1;overflow-y:auto;padding:14px 16px 18px}
+.foot{padding:10px 16px 16px;border-top:1px solid var(--line);background:var(--card)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border:0;border-radius:999px;background:var(--blue);color:#fff;font-weight:700;font-size:16px}
+.btn.alt{background:var(--chip);color:var(--ink)}
+.btn.sun{background:var(--sun);color:#0b1b3f}
+.btn:active{transform:scale(.98)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.lbl{font-size:13px;font-weight:700;color:var(--ink2);margin:14px 0 6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.field{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;font-size:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.rec{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin-bottom:10px;width:100%;text-align:left}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.sub{font-size:13px;color:var(--ink2)}
+.hero{background:var(--blue);color:#fff;border-radius:20px;padding:18px;margin-bottom:14px}
+.hero h2{margin:0 0 4px;font-size:24px;line-height:1.1}
+.deck{position:relative;height:430px;margin-top:4px}
+.gc{position:absolute;inset:0;background:var(--card);border-radius:22px;border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column;touch-action:none;user-select:none;box-shadow:0 6px 18px rgba(11,27,63,.12);transition:transform .25s}
+.gc.drag{transition:none}
+.gc .art{height:200px;display:grid;place-items:center;position:relative}
+.gc .art svg{width:150px;height:150px}
+.gc .meta{padding:12px 16px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.gc h3{margin:0;font-size:19px;line-height:1.2}
+.price{font-size:22px;font-weight:800;white-space:nowrap}
+.why{margin-top:auto;background:var(--chip);border-radius:12px;padding:8px 10px;font-size:14px}
+.tag{position:absolute;top:12px;left:12px;background:#fff;color:#0b1b3f;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px}
+.tag.r{left:auto;right:12px;background:var(--sun)}
+.stamp{position:absolute;top:24px;font-size:26px;font-weight:800;border:4px solid;border-radius:10px;padding:2px 10px;opacity:0;transform:rotate(-12deg)}
+.stamp.yes{left:20px;color:var(--good)}.stamp.no{right:20px;color:var(--bad);transform:rotate(12deg)}
+.acts{display:flex;justify-content:center;gap:18px;margin-top:14px}
+.round{width:60px;height:60px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:24px;font-weight:800;display:grid;place-items:center}
+.round.no{color:var(--bad)}.round.yes{color:var(--good)}.round.up{color:#b07d00;width:52px;height:52px;align-self:center}
+.prog{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-bottom:6px}
+.t3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.t3 .c{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:3px;font-size:13px;text-align:left}
+.t3 .c[aria-pressed=true]{border-color:var(--blue)}
+.t3 .c .a{height:74px;border-radius:10px;display:grid;place-items:center}
+.t3 .c .a svg{width:60px;height:60px}
+.t3 b{font-size:14px;line-height:1.2}
+.ok{color:var(--good);font-weight:700}
+.modal{position:absolute;inset:0;background:rgba(11,27,63,.55);display:flex;align-items:flex-end;z-index:5}
+.sheet{background:var(--bg);width:100%;border-radius:24px 24px 0 0;padding:18px 16px;max-height:92%;overflow-y:auto}
+.toast{position:absolute;left:16px;right:16px;bottom:90px;background:#0b1b3f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;z-index:6;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+textarea.field{min-height:120px;resize:vertical;line-height:1.45}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.sw{width:50px;height:30px;border-radius:999px;border:0;background:var(--line);position:relative}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-checked=true]{background:var(--good)}.sw[aria-checked=true]::after{left:23px}
+.line{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:15px}
+.line span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.side{display:flex;flex-direction:column;gap:16px}
+.side .panel{border-radius:20px}
+.side h2{margin:0 0 2px;font-size:20px}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.steps button{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px;font-weight:700}
+.steps button[aria-current=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.meter{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.meter .tr{display:block;height:10px;background:var(--chip);border-radius:99px;overflow:hidden}
+.meter .fl{display:block;height:100%;background:var(--blue);border-radius:99px;transition:width .35s}
+.meter .fl.s{background:var(--sun)}
+.meter span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.kv{font-size:14px;color:var(--ink2)}
+.kv b{color:var(--ink)}
+.feed{font-size:14px;max-height:150px;overflow-y:auto;margin:0;padding-left:18px}
+.side .two{grid-template-columns:minmax(0,1fr)}
+/* recipient phone */
+.lock{flex:1;display:flex;flex-direction:column;align-items:center;padding:28px 16px;color:#fff;background:linear-gradient(160deg,#1b3a8a,#0b1b3f 70%)}
+.lock .time{font-size:64px;font-weight:300;line-height:1;margin-top:18px;letter-spacing:-.02em}
+.lock .date{font-size:15px;opacity:.85;margin-bottom:28px}
+.notif{width:100%;text-align:left;background:rgba(255,255,255,.92);color:#0b1b3f;border:0;border-radius:18px;padding:12px 14px;display:flex;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:drop .45s ease-out both}
+.notif .app{width:36px;height:36px;border-radius:9px;background:#34c759;display:grid;place-items:center;flex:none;color:#fff;font-weight:800}
+.notif small{color:#4a5878}
+.quiet{opacity:.6;font-size:14px}
+@keyframes drop{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+.url{margin:4px 12px 8px;background:var(--chip);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--ink2);display:flex;gap:6px;align-items:center;justify-content:center}
+.gifticon{width:96px;height:96px;margin:10px auto 6px;display:block}
+.center{text-align:center}
+.rh{font-size:24px;line-height:1.15;margin:8px 0 6px;font-weight:800}
+.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:14px 0}
+.pills span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
+.pick{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px;position:relative}
+.opt .a{width:92px;height:92px;border-radius:14px;display:grid;place-items:center;flex:none}
+.opt .a svg{width:76px;height:76px}
+.opt b{font-size:16px;line-height:1.2;display:block}
+.opt .sub{font-size:13px;margin-top:3px}
+.opt[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 18%,transparent)}
+.opt .ck{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:15px;font-weight:800;color:#fff}
+.opt[aria-pressed=true] .ck{background:var(--blue);border-color:var(--blue)}
+.linkbtn{background:none;border:0;color:var(--ink2);text-decoration:underline;font-size:14px;min-height:44px;width:100%}
+.rdeck{position:relative;height:400px}
+.rcard .art{height:220px}
+.dots{display:flex;gap:6px;justify-content:center;margin-bottom:10px}
+.dots i{width:28px;height:5px;border-radius:9px;background:var(--line)}
+.dots i.on{background:var(--blue)}
+.big-ok{width:84px;height:84px;border-radius:50%;background:var(--good);color:#fff;display:grid;place-items:center;font-size:44px;font-weight:800;margin:30px auto 10px;animation:pop .4s ease-out both}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.wait{display:flex;gap:6px;justify-content:center;margin:12px 0}
+.wait i{width:10px;height:10px;border-radius:50%;background:var(--blue);animation:blink 1.2s infinite both}
+.wait i:nth-child(2){animation-delay:.2s}.wait i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.bubble{background:#34c759;color:#fff;border-radius:18px 18px 4px 18px;padding:10px 12px;font-size:14px;margin-left:auto;max-width:90%}
+.mini{display:flex;gap:6px}.mini div{flex:1;border-radius:10px;height:56px;display:grid;place-items:center}.mini svg{width:44px;height:44px}
+.hr{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.head .steps button{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25);color:#fff;min-height:32px;padding:4px 11px}
+.head .steps button[aria-current=true]{background:#fff;color:#0b1b3f;border-color:#fff}
+.side .panel{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.ph{display:flex;flex-direction:column;gap:1px}.ph h2{font-size:18px;margin:0}.ph .sub{font-size:12px;line-height:1.3}
+.blk h3{margin:0 0 4px;font-size:14px;line-height:1.25}.blk h3 small{display:block;font-weight:500;color:var(--ink2);font-size:11px}
+.side .meter{grid-template-columns:8.6em minmax(0,1fr) 2.6em;font-size:12.5px;padding:1px 0;gap:6px}
+.side .meter .tr{height:8px}
+.side .sub{font-size:12px}
+.side .kv{font-size:12.5px;line-height:1.45}
+.dl{font-weight:800;font-size:11px;margin-left:3px}.dl.up{color:var(--good)}.dl.dn{color:var(--bad)}
+@media(max-width:1180px){.stage{grid-template-columns:minmax(0,380px) minmax(0,380px)}.side{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}.pcol{max-width:420px;margin:0 auto;width:100%}}
+@media(max-width:440px){.phone{padding:0;border-radius:0;background:none;box-shadow:none}.screen{border-radius:20px}}
+@media(prefers-reduced-motion:reduce){.gc,.meter .fl,.sw::after{transition:none}.notif,.big-ok,.wait i{animation:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="head">
+    <div>
+      <h1>Swipe to Gift</h1>
+      <p>Giver swipes on the left · when unsure, Mom picks on the right with no prices · keys: ← not her, → like, ↑ cart</p>
+    </div>
+    <div class="hr"><div class="steps" id="steps"></div><div class="note">Concept prototype for a class case study · sample products and prices · no real orders.</div></div>
+  </header>
+
+  <div class="pcol"><div class="who">Giver <span>Wendy’s phone · Walmart app</span></div><div class="phone"><div class="screen" id="screen"></div></div></div>
+  <div class="pcol"><div class="who">Recipient <span>Mom’s phone · Gift Link</span></div><div class="phone"><div class="screen" id="rscreen"></div></div></div>
+
+  <aside class="side">
+    <div class="panel">
+      <div class="ph"><h2>Behind the card</h2><span class="sub" id="scoreFor"></span></div>
+      <div class="blk"><h3>Gift Score <small>prior, from catalog + trends</small></h3><div id="score"></div></div>
+      <div class="blk"><h3>What the deck has learned <small>one belief per interest, Thompson sampling</small></h3><div id="learn"></div></div>
+      <div class="blk"><h3>Hard filters</h3><div id="filters" class="kv"></div></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+{
+const ART = {
+  garden:'<rect x="44" y="92" width="62" height="44" rx="6" fill="#c8693a"/><rect x="40" y="86" width="70" height="12" rx="4" fill="#a8552c"/><path d="M75 88c0-28 0-40 0-52" stroke="#2f7d32" stroke-width="5" fill="none"/><ellipse cx="58" cy="52" rx="18" ry="9" fill="#43a047" transform="rotate(-30 58 52)"/><ellipse cx="92" cy="44" rx="18" ry="9" fill="#66bb6a" transform="rotate(30 92 44)"/><ellipse cx="62" cy="74" rx="15" ry="7" fill="#66bb6a" transform="rotate(-20 62 74)"/><ellipse cx="88" cy="70" rx="15" ry="7" fill="#43a047" transform="rotate(25 88 70)"/>',
+  coffee:'<rect x="38" y="54" width="62" height="70" rx="10" fill="#fff" stroke="#0b1b3f" stroke-width="4"/><path d="M100 70h10a14 14 0 0 1 0 28h-10" fill="none" stroke="#0b1b3f" stroke-width="4"/><rect x="42" y="58" width="54" height="14" rx="5" fill="#6d4c41"/><path d="M58 42c-6-8 6-12 0-22M76 42c-6-8 6-12 0-22" stroke="#8d6e63" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="30" y="124" width="90" height="8" rx="4" fill="#0b1b3f" opacity=".2"/>',
+  book:'<path d="M28 46h44c6 0 8 4 8 8v70c0-4-3-7-8-7H28z" fill="#1e63d6"/><path d="M122 46H86c-4 0-6 3-6 8v70c0-4 3-7 8-7h34z" fill="#3d7ff0"/><path d="M36 60h30M36 72h30M36 84h22M92 60h22M92 72h22" stroke="#fff" stroke-width="3" opacity=".7"/><rect x="74" y="40" width="6" height="40" fill="#ffc220"/>',
+  cook:'<circle cx="68" cy="88" r="38" fill="#37474f"/><circle cx="68" cy="88" r="28" fill="#546e7a"/><rect x="104" y="82" width="38" height="12" rx="6" fill="#263238"/><circle cx="60" cy="82" r="9" fill="#ffeb3b"/><circle cx="60" cy="82" r="4" fill="#ff9800"/><path d="M78 92c6 2 10 8 4 10" stroke="#8bc34a" stroke-width="5" fill="none" stroke-linecap="round"/>',
+  cozy:'<rect x="24" y="58" width="102" height="64" rx="12" fill="#e57373"/><path d="M24 74h102M24 90h102M24 106h102" stroke="#ffcdd2" stroke-width="4"/><path d="M44 58v64M66 58v64M88 58v64M110 58v64" stroke="#c62828" stroke-width="3" opacity=".5"/><rect x="96" y="26" width="22" height="30" rx="4" fill="#fff3e0"/><path d="M107 26c-5-6 0-12 0-14c4 4 5 9 0 14z" fill="#ffb300"/>',
+  well:'<path d="M48 120h54l-6-56H54z" fill="#b39ddb"/><rect x="52" y="54" width="46" height="12" rx="5" fill="#7e57c2"/><path d="M64 46c-8-10 6-14 0-24M84 46c-8-10 6-14 0-24" stroke="#b0bec5" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="75" cy="94" r="8" fill="#ede7f6"/>',
+  tech:'<path d="M40 92V78a35 35 0 0 1 70 0v14" fill="none" stroke="#0b1b3f" stroke-width="8" stroke-linecap="round"/><rect x="30" y="86" width="24" height="38" rx="10" fill="#0053e2"/><rect x="96" y="86" width="24" height="38" rx="10" fill="#0053e2"/>',
+  game:'<rect x="30" y="40" width="42" height="42" rx="6" fill="#ffc220"/><rect x="78" y="40" width="42" height="42" rx="6" fill="#0053e2"/><rect x="30" y="88" width="42" height="42" rx="6" fill="#43a047"/><rect x="78" y="88" width="42" height="42" rx="6" fill="#e53935"/><circle cx="72" cy="61" r="8" fill="#ffc220"/><circle cx="99" cy="88" r="8" fill="#0053e2"/>',
+  plush:'<circle cx="75" cy="88" r="38" fill="#f8bbd0"/><circle cx="48" cy="54" r="14" fill="#f8bbd0"/><circle cx="102" cy="54" r="14" fill="#f8bbd0"/><circle cx="62" cy="84" r="5" fill="#0b1b3f"/><circle cx="88" cy="84" r="5" fill="#0b1b3f"/><path d="M66 100q9 8 18 0" stroke="#0b1b3f" stroke-width="4" fill="none" stroke-linecap="round"/>'
+};
+const BG = {garden:'#e3f4e1',coffee:'#f3e9e2',book:'#e3ecfd',cook:'#e9eef0',cozy:'#fde7e7',well:'#efe9fb',tech:'#e3ecfd',game:'#fff6d9',plush:'#fde7ef'};
+// Sample catalog: [id,name,art,price,rating,reviews,etaDays,tags,practical(0..1),unique(0..1),trend(0..1),regional,gift,equiv]
+const RAW = [
+ ['herb','Indoor herb garden kit with grow light','garden',34.99,4.7,2140,3,['gardening','cooking'],.7,.6,.85,1,.8],
+ ['tool','Stainless garden tool set with tote','garden',39.98,4.6,980,4,['gardening'],.9,.3,.6,0,.6],
+ ['seed','Heirloom seed collection, 30 varieties','garden',24.97,4.5,610,2,['gardening'],.6,.7,.7,1,.7],
+ ['kneel','Foldable garden kneeler and seat','garden',44.99,4.8,1320,5,['gardening','wellness'],.95,.4,.5,0,.5],
+ ['terr','Glass terrarium starter kit','garden',36.49,4.4,410,3,['gardening','home'],.3,.85,.65,0,.75],
+ ['pour','Pour-over coffee set with gooseneck kettle','coffee',46.99,4.7,1870,3,['coffee','cooking'],.6,.6,.7,0,.7],
+ ['beans','Single-origin coffee sampler, 6 roasts','coffee',32.00,4.6,760,2,['coffee'],.4,.7,.6,1,.85],
+ ['warm','Smart mug warmer with auto shut-off','coffee',29.88,4.5,3050,2,['coffee','tech'],.85,.4,.55,0,.6],
+ ['frother','Handheld milk frother and latte art kit','coffee',22.47,4.6,5120,2,['coffee'],.8,.35,.5,0,.5],
+ ['read','Rechargeable neck reading light','book',27.99,4.6,2890,2,['reading','tech'],.9,.4,.6,0,.55],
+ ['bookstand','Bamboo book stand and page holder','book',31.49,4.7,640,4,['reading','home'],.8,.5,.45,0,.55],
+ ['club','Book club box: 2 novels and bookmarks','book',38.00,4.5,330,5,['reading'],.3,.8,.75,1,.9],
+ ['journal','Linen reading journal and pen set','book',26.98,4.8,520,3,['reading'],.5,.6,.5,0,.8],
+ ['dutch','Enameled cast iron Dutch oven, 4.5 qt','cook',49.97,4.8,6200,3,['cooking'],.95,.3,.65,0,.6],
+ ['spice','World spice blend gift tin, 12 jars','cook',33.96,4.6,890,2,['cooking'],.6,.7,.7,1,.85],
+ ['board','Olive wood cheese board and knives','cook',42.50,4.7,770,4,['cooking','home'],.7,.6,.55,0,.8],
+ ['throw','Sherpa reversible throw blanket','cozy',32.99,4.7,663,2,['home','wellness'],.7,.3,.6,0,.7],
+ ['candle','Hand-poured soy candle trio, garden scents','cozy',28.00,4.5,450,3,['home','gardening'],.3,.6,.5,1,.85],
+ ['slipper','Memory foam cozy slippers','cozy',24.98,4.4,1990,3,['wellness','home'],.8,.2,.45,0,.5],
+ ['diff','Ceramic essential oil diffuser','well',35.99,4.5,2310,2,['wellness','home'],.6,.5,.55,0,.65],
+ ['massage','Cordless neck and shoulder massager','well',49.00,4.6,3400,3,['wellness','tech'],.85,.4,.7,0,.6],
+ ['buds','Wireless earbuds with charging case','tech',39.00,4.4,8800,2,['tech','music'],.85,.2,.5,0,.45],
+ ['frame','Digital photo frame, Wi-Fi sharing','tech',45.99,4.6,2600,3,['tech','home'],.6,.7,.8,0,.85],
+ ['puzzle','1000-piece botanical jigsaw puzzle','game',19.97,4.8,1150,2,['games','gardening'],.2,.6,.6,1,.75],
+ ['cards','Family card game collection','game',21.88,4.7,3020,2,['games'],.2,.5,.5,0,.6],
+ ['plush','Bunny-ear collectible plush (trending style)','plush',24.88,4.5,1260,2,['games','fun'],.1,.8,.95,0,.6,'Walmart equivalent of a viral collectible not sold here'],
+ ['bird','Cedar bird feeder with window view','garden',29.47,4.6,840,6,['gardening','home'],.5,.75,.6,1,.8],
+ ['planter','Self-watering ceramic planter set','garden',41.98,4.5,1430,9,['gardening','home'],.75,.5,.6,0,.7],
+ ['espresso','Compact espresso maker','coffee',89.00,4.6,4100,3,['coffee','cooking'],.9,.4,.6,0,.6],
+ ['bookset','Classic novels hardcover set','book',58.00,4.8,900,4,['reading'],.3,.7,.5,0,.8]
+];
+const CAT = RAW.map(r=>({id:r[0],name:r[1],art:r[2],price:r[3],rating:r[4],reviews:r[5],eta:r[6],tags:r[7],practical:r[8],unique:r[9],trend:r[10],regional:!!r[11],gift:r[12],equiv:r[13]||''}));
+const DESC = {herb:'Grow basil, mint and parsley on the kitchen counter, all year round.',tool:'Sturdy trowel, pruner and fork in a canvas tote.',seed:'Thirty heirloom vegetables and flowers to plant next spring.',kneel:'Kneel on it, flip it, sit on it. Easier on the knees.',terr:'A little glass garden that almost looks after itself.',pour:'Slow, perfect morning coffee with a gooseneck kettle.',beans:'Six single-origin roasts to taste from around the world.',warm:'Keeps your coffee warm to the last sip.',frother:'Café-style foam at home, plus latte-art stencils.',read:'Hands-free light for reading late into the night.',bookstand:'Holds your book open so your hands stay free.',club:'Two novels picked for you, with bookmarks to match.',journal:'A linen notebook to keep track of every book you read.',dutch:'A heavy pot for soups, stews and fresh bread.',spice:'Twelve spice blends from around the world in one tin.',board:'Olive wood board and knives for cheese nights.',throw:'Soft, reversible and big enough to share.',candle:'Three garden-scented candles: rose, fig and fresh herbs.',slipper:'Memory-foam slippers for cozy evenings.',diff:'Fills the room with a calm, light scent.',massage:'Melts away neck and shoulder tension.',buds:'Wireless earbuds for music on walks.',frame:'Family photos appear on it as soon as they’re shared.',puzzle:'A thousand pieces of botanical illustration.',cards:'Classic card games for family nights.',plush:'A soft collectible friend in the style everyone’s talking about.',bird:'Watch the birds visit from your window.',planter:'Self-watering pots so the plants stay happy.',espresso:'Rich espresso at home in under a minute.',bookset:'Beautiful hardcover classics for the shelf.'};
+const TAGS = ['gardening','coffee','reading','cooking','home','wellness','tech','games'];
+const TONES = {warm:'Warm',funny:'Funny',short:'Short'};
+
+const today = new Date(); today.setHours(0,0,0,0);
+const addDays = (d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmt = d=>d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+const ymd = d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const money = n=>'$'+n.toFixed(2);
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let seed = 7; const rnd = ()=>(seed=seed*16807%2147483647)/2147483647;
+function gamma(k){ if(k<1) return gamma(k+1)*Math.pow(rnd(),1/k); const d=k-1/3,c=1/Math.sqrt(9*d); for(;;){let x,v;do{const u1=rnd(),u2=rnd();x=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);v=1+c*x}while(v<=0);v=v*v*v;const u=rnd();if(u<1-0.0331*x**4)return d*v;if(Math.log(u)<0.5*x*x+d*(1-v+Math.log(v)))return d*v}}
+const beta = (a,b)=>{const x=gamma(a),y=gamma(b);return x/(x+y)};
+
+const S = {
+  screen:'home', privacy:'Basic', surprise:false,
+  rec:{name:'Mom',rel:'Parent',age:'50–60',tags:['gardening','coffee','reading'],occasion:'Holiday',min:30,max:50,by:ymd(addDays(today,10)),zip:'94704',last:'Smart mug warmer (2025)'},
+  post:{}, deck:[], seen:new Set(), liked:[], cart:[], round:1, inRound:0, emptyRounds:0, style:null, current:null,
+  top:[], refine:null, pick:null, linkSent:false, linkPick:null, tone:'warm', msg:'', wrap:true, receipt:true, ordered:false, log:[], toast:''
+};
+const R = {screen:'lock', sel:null};
+function resetR(){ R.screen='lock'; R.sel=null }
+function resetLearning(){ S.delta={}; S.post={}; TAGS.forEach(t=>S.post[t]={a:1,b:1}); S.seen=new Set(); S.liked=[]; S.cart=[]; S.round=1; S.inRound=0; S.emptyRounds=0; S.style=null; S.log=[]; S.top=[]; S.pick=null; S.linkPick=null; S.linkSent=false; S.ordered=false; S.refine=null }
+resetLearning();
+
+function daysLeft(){ const by=new Date(S.rec.by+'T00:00:00'); return Math.round((by-today)/864e5) }
+function eligible(){ const dl=daysLeft(); return CAT.filter(p=>p.price>=S.rec.min && p.price<=S.rec.max && p.eta<=dl-1) }
+function parts(p){
+  const tags = S.surprise ? [] : S.rec.tags;
+  const hits = p.tags.filter(t=>tags.includes(t)).length; const m = tags.length ? (hits ? .75+.25*hits : 0) : .5;
+  const q = Math.min(1,Math.max(0,(((p.reviews*p.rating+20*4.5)/(p.reviews+20))-4)/1));
+  const range = Math.max(1,S.rec.max-S.rec.min);
+  const v = 1-(p.price-S.rec.min)/range*.8;
+  const tr = Math.min(1,p.trend + (p.regional?.1:0));
+  return {Match:Math.min(1,m),Quality:q,Trend:tr,Value:Math.max(0,Math.min(1,v)),Giftability:p.gift};
+}
+const W = {Match:.35,Quality:.25,Trend:.15,Value:.15,Giftability:.10};
+function prior(p){ const x=parts(p); let s=0; for(const k in W) s+=W[k]*x[k]; if(S.style==='practical') s+=.15*p.practical; if(S.style==='fun') s+=.15*(1-p.practical); if(S.refine==='cheaper') s-=.004*p.price; if(S.refine==='unique') s+=.2*p.unique; if(S.refine==='practical') s+=.2*p.practical; return s }
+function learned(p, sample){ const vals=p.tags.filter(t=>S.post[t]).map(t=>sample?beta(S.post[t].a,S.post[t].b):S.post[t].a/(S.post[t].a+S.post[t].b)); return vals.length?Math.max(...vals):.5 }
+function nSwipes(){ return S.log.length }
+function total(p, sample){ const w=Math.min(.6,nSwipes()*.08); return (1-w)*prior(p)+w*learned(p,sample) }
+function nextCard(){ const pool=eligible().filter(p=>!S.seen.has(p.id)); if(!pool.length) return null; let best=null,bs=-1; for(const p of pool){const s=total(p,true); if(s>bs){bs=s;best=p}} return best }
+function reason(p){
+  const hit=p.tags.filter(t=>S.rec.tags.includes(t)); const bits=[];
+  if(hit.length && !S.surprise) bits.push(`${S.rec.name === 'Mom' ? 'She' : 'They'} love${S.rec.name==='Mom'?'s':''} ${hit[0]}`); else bits.push('Something new outside the usual picks');
+  if(p.regional) bits.push('popular near '+S.rec.zip+' this week'); else if(p.trend>=.7) bits.push('trending this season');
+  else if(p.rating>=4.7) bits.push(`${p.rating}★ from ${p.reviews.toLocaleString()} reviews`);
+  return bits.join(', and ')+'.';
+}
+function swipe(dir){
+  const p=S.current; if(!p) return;
+  S.seen.add(p.id); S.inRound++;
+  const like = dir!=='left';
+  const step = dir==='up'?2:1; S.delta={};
+  p.tags.forEach(t=>{ if(S.post[t]){ if(like) S.post[t].a+=step; else S.post[t].b+=1; S.delta[t]=like?step:-1 } });
+  if(dir==='right') S.liked.push(p); if(dir==='up') S.cart.push(p);   // up = decided: goes straight to cart, not to the Top 3 comparison
+  S.log.unshift(`${dir==='left'?'✕':dir==='up'?'Cart':'♥'} ${p.name}`);
+  if(dir==='up') toast(`Added to cart: ${p.name}`);
+  if(S.inRound>=10 || !nextPreview()){ endRound(); return }
+  S.current=nextCard(); render();
+}
+function nextPreview(){ return eligible().some(p=>!S.seen.has(p.id)) }
+function endRound(){
+  const likedThisRound = S.log.slice(0,S.inRound).filter(l=>!l.startsWith('✕')).length;
+  if(likedThisRound===0) S.emptyRounds++; else S.emptyRounds=0;
+  if(S.liked.length>=3 || !nextPreview()){ buildTop(); go('top'); return }
+  S.screen='roundEnd'; render();
+}
+function buildTop(){
+  const pool=eligible();
+  const ranked=[...pool].sort((a,b)=>total(b,false)-total(a,false));
+  const likedRanked=[...S.liked].sort((a,b)=>total(b,false)-total(a,false));
+  const out=[]; for(const p of (S.refine?ranked:[...likedRanked,...ranked])) if(!out.includes(p) && !S.cart.includes(p)) out.push(p);
+  S.top=out.slice(0,3); S.pick=S.top[0]?.id||null;
+}
+function draftMsg(){
+  const p=CAT.find(x=>x.id===(S.linkPick||S.pick)); const n=S.rec.name; const i=(p&&p.tags.find(t=>S.rec.tags.includes(t)))||S.rec.tags[0]||'everything you love';
+  const item=p?p.name.split(',')[0].toLowerCase():'this';
+  const occ={Holiday:'holidays',Birthday:'birthday','Thank you':'thank-you day',Anniversary:'anniversary'}[S.rec.occasion]||'day';
+  const T={
+    warm:`Dear ${n},\nHappy ${occ}! I saw this ${item} and thought of you right away, and all the time you pour into ${i}. Thank you for making every year feel like home. I hope this brings you a little joy every day.\nWith love,\nWendy`,
+    funny:`${n}!\nOfficial ${S.rec.occasion.toLowerCase()} report: you've earned this ${item}. Use it wisely, ideally while ignoring everyone else's ${i} advice. If it doesn't make you smile, I'll take it back (I won't).\nLove you,\nWendy`,
+    short:`Happy ${occ}, ${n}! A little something for your ${i}. Love you lots. Wendy`
+  };
+  S.msg=T[S.tone];
+}
+function toast(t){ S.toast=t; render(); clearTimeout(toast.h); toast.h=setTimeout(()=>{S.toast='';render()},2200) }
+function go(s){ S.screen=s; if(s==='swipe' && !S.current) S.current=nextCard(); if(s==='personal' && !S.msg) draftMsg(); if(s==='top' && !S.top.length) buildTop(); render() }
+
+const STEPS=[['home','Home'],['tell','Tell'],['swipe','Swipe'],['top','Top 3'],['link','Gift Link'],['personal','Personalize'],['checkout','Checkout'],['done','Remember']];
+const screen=document.getElementById('screen');
+const icon=(a,size)=>`<svg viewBox="0 0 150 150" width="${size}" height="${size}" aria-hidden="true">${ART[a]}</svg>`;
+const bar=(t,back)=>`<div class="status"><span>9:41</span><span>5G ▮▮▮</span></div><div class="bar">${back?`<button class="back" data-go="${back}" aria-label="Back">‹</button>`:''}<b>${t}</b></div>`;
+
+function vHome(){
+  const r=S.rec;
+  return bar('Gift Concierge')+`<div class="body">
+  <div class="hero"><h2>Who are we shopping for?</h2><div style="color:#dce7ff">Tell us about them. Swipe a few ideas. Get three confident picks that arrive on time.</div></div>
+  <div class="lbl">Saved recipients</div>
+  <button class="rec" data-go="tell"><span class="av" style="background:#e85d75">M</span><span style="flex:1"><b>${esc(r.name)}</b><div class="sub">${esc(r.tags.join(', '))} · last gift: ${esc(r.last)}</div></span><span class="sub">›</span></button>
+  <button class="rec" data-act="newrec"><span class="av" style="background:var(--blue)">+</span><span style="flex:1"><b>Add recipient</b><div class="sub">30 seconds: who, interests, budget, date</div></span></button>
+  <div class="lbl">How much should we remember?</div>
+  <div class="row">${['Guest','Basic','Full'].map(p=>`<button class="chip" aria-pressed="${S.privacy===p}" data-priv="${p}">${p}</button>`).join('')}</div>
+  <div class="sub" style="margin-top:6px">${{Guest:'Nothing is stored after this session.',Basic:'Saved recipient profiles only.',Full:'Profiles, gift history and your message style. Clear any time.'}[S.privacy]}</div>
+  <div class="tog"><span><b>Surprise me</b><div class="sub">Ignore past preferences for something new</div></span><button class="sw" role="switch" aria-checked="${S.surprise}" data-act="surprise" aria-label="Surprise me"></button></div>
+  </div><div class="foot"><button class="btn" data-go="tell">Find a gift for ${esc(r.name)}</button></div>`;
+}
+function vTell(){
+  const r=S.rec;
+  return bar('Tell us about '+esc(r.name),'home')+`<div class="body">
+  <div class="row"><div style="flex:1"><div class="lbl" style="margin-top:0">Name</div><input class="field" id="f-name" value="${esc(r.name)}"></div><div style="flex:1"><div class="lbl" style="margin-top:0">Relationship</div><select class="field" id="f-rel">${['Parent','Partner','Friend','Sibling','Coworker','Child'].map(x=>`<option ${x===r.rel?'selected':''}>${x}</option>`).join('')}</select></div></div>
+  <div class="lbl">Age range</div><div class="row">${['18–29','30–49','50–60','60+'].map(a=>`<button class="chip" aria-pressed="${r.age===a}" data-age="${a}">${a}</button>`).join('')}</div>
+  <div class="lbl">Interests (pick a few)</div><div class="row">${TAGS.map(t=>`<button class="chip" aria-pressed="${r.tags.includes(t)}" data-tag="${t}">${t}</button>`).join('')}</div>
+  <div class="lbl">Occasion</div><div class="row">${['Holiday','Birthday','Thank you','Anniversary'].map(o=>`<button class="chip" aria-pressed="${r.occasion===o}" data-occ="${o}">${o}</button>`).join('')}</div>
+  <div class="row"><div style="flex:1"><div class="lbl">Budget from</div><input class="field" id="f-min" type="number" min="5" step="5" value="${r.min}"></div><div style="flex:1"><div class="lbl">to</div><input class="field" id="f-max" type="number" min="10" step="5" value="${r.max}"></div></div>
+  <div class="row"><div style="flex:1.3"><div class="lbl">Deliver by</div><input class="field" id="f-by" type="date" value="${r.by}"></div><div style="flex:1"><div class="lbl">ZIP</div><input class="field" id="f-zip" inputmode="numeric" value="${esc(r.zip)}"></div></div>
+  <div class="sub" style="margin-top:10px">${eligible().length} of ${CAT.length} gifts are in stock, in budget and arrive in time.</div>
+  </div><div class="foot"><button class="btn" data-act="start">Start swiping</button></div>`;
+}
+function card(p){
+  const dl=addDays(today,p.eta);
+  return `<div class="gc" id="top"><div class="art" style="background:${BG[p.art]}">${icon(p.art,150)}${p.equiv?`<span class="tag">Walmart equivalent</span>`:''}${p.regional?`<span class="tag r">Popular near you</span>`:p.trend>=.7?`<span class="tag r">Trending</span>`:''}<span class="stamp yes" id="sy">LIKE</span><span class="stamp no" id="sn">NOPE</span></div>
+  <div class="meta"><h3>${esc(p.name)}</h3><div class="row" style="justify-content:space-between;align-items:baseline"><span class="price">${money(p.price)}</span><span class="sub">${p.rating}★ · ${p.reviews.toLocaleString()} reviews</span></div>
+  <div class="ok" style="font-size:14px">Arrives by ${fmt(dl)}, ${daysLeft()-p.eta} days early</div>
+  ${p.equiv?`<div class="sub">${esc(p.equiv)}</div>`:''}
+  <div class="why">${esc(reason(p))}</div></div></div>`;
+}
+function vSwipe(){
+  const p=S.current;
+  if(!p) return bar('Swipe','tell')+`<div class="body"><div class="panel">No more gifts match these filters. Try a bigger budget or a later date.</div></div><div class="foot"><button class="btn" data-go="tell">Edit criteria</button></div>`;
+  return bar(`Ideas for ${esc(S.rec.name)}`,'tell')+`<div class="body">
+  <div class="prog"><span>Round ${S.round} · card ${S.inRound+1} of 10</span><span>${S.liked.length} liked${S.cart.length?` · ${S.cart.length} in cart`:''}</span></div>
+  <div class="deck">${card(p)}</div>
+  <div class="acts"><button class="round no" data-sw="left" aria-label="Not for her">✕</button><button class="round up" data-sw="up" aria-label="Add to cart now">★</button><button class="round yes" data-sw="right" aria-label="She'd like it">♥</button></div>
+  ${S.liked.length+S.cart.length>=3?`<button class="btn alt" style="margin-top:12px;min-height:44px" data-act="totop">See my Top 3 (${S.liked.length} liked${S.cart.length?`, ${S.cart.length} in cart`:''})</button>`:`<div class="sub" style="text-align:center;margin-top:8px">Drag or tap · ♥ like · ★ add to cart</div>`}
+  </div>`;
+}
+function vRoundEnd(){
+  const ask=S.emptyRounds>=2 || (S.emptyRounds>=1 && S.round>=2);
+  return bar('Round '+S.round+' done','swipe')+`<div class="body">
+  <div class="panel"><b>${S.liked.length} liked so far.</b><div class="sub">The next deck is re-ranked from your swipes.</div></div>
+  ${ask?`<div class="panel" style="margin-top:12px"><b>Quick question to reset the direction:</b><div class="sub" style="margin:4px 0 10px">Is ${esc(S.rec.name)} more practical or more fun?</div><div class="row"><button class="chip" data-style="practical" aria-pressed="${S.style==='practical'}">More practical</button><button class="chip" data-style="fun" aria-pressed="${S.style==='fun'}">More fun</button></div></div>`:''}
+  </div><div class="foot" style="display:grid;gap:8px"><button class="btn" data-act="more">Show me more</button>${S.liked.length?`<button class="btn alt" data-act="totop">See my Top 3</button>`:''}</div>`;
+}
+function vTop(){
+  const t=S.top;
+  return bar('Top 3 for '+esc(S.rec.name),'swipe')+`<div class="body">
+  <div class="t3">${t.map(p=>`<button class="c" aria-pressed="${S.pick===p.id}" data-pick="${p.id}"><div class="a" style="background:${BG[p.art]}">${icon(p.art,60)}</div><b>${esc(p.name)}</b><span class="price" style="font-size:16px">${money(p.price)}</span><span>${p.rating}★</span><span class="ok">by ${fmt(addDays(today,p.eta))}</span></button>`).join('')}</div>
+  <div class="lbl">Refine in one tap</div>
+  <div class="row">${[['cheaper','Cheaper'],['unique','More unique'],['practical','More practical']].map(([k,l])=>`<button class="chip" aria-pressed="${S.refine===k}" data-ref="${k}">${l}</button>`).join('')}</div>
+  ${S.cart.length?`<div class="panel" style="margin-top:14px;border-color:var(--sun)"><b>★ Already in your cart</b><div class="sub">${S.cart.map(c=>esc(c.name)+' · '+money(c.price)).join('<br>')}</div><div class="sub" style="margin-top:4px">Added with a swipe up, so it skips the comparison. It ships with the gift you choose below.</div></div>`:''}
+  <div class="panel" style="margin-top:14px"><div class="sub">Best value: <b>${esc((t.slice().sort((a,b)=>a.price-b.price)[0]||{}).name||'')}</b>. All three arrive before ${fmt(new Date(S.rec.by+'T00:00:00'))}.</div></div>
+  </div><div class="foot" style="display:grid;gap:8px"><button class="btn" data-act="choose">Give the selected gift</button><button class="btn sun" data-go="link">Not sure? Send a Gift Link</button></div>`;
+}
+function vLink(){
+  const n=esc(S.rec.name);
+  if(S.linkPick){ const p=CAT.find(x=>x.id===S.linkPick); return bar('Gift Link','top')+`<div class="body"><div class="hero"><h2>${n} picked one</h2><div style="color:#dce7ff">She never saw the prices. You buy it; the rest stays a surprise.</div></div><div class="panel" style="display:flex;gap:12px;align-items:center"><div style="background:${BG[p.art]};border-radius:12px;padding:6px">${icon(p.art,70)}</div><div><b>${esc(p.name)}</b><div class="price" style="font-size:18px">${money(p.price)}</div><div class="ok" style="font-size:13px">Arrives ${fmt(addDays(today,p.eta))}</div></div></div></div><div class="foot"><button class="btn" data-act="linkcontinue">Continue to message</button></div>` }
+  if(S.linkSent) return bar('Gift Link','top')+`<div class="body center"><div class="hero" style="text-align:left"><h2>Sent to ${n}</h2><div style="color:#dce7ff">She sees all three together, with no prices and no sign-up.</div></div>
+  <div class="wait" aria-label="Waiting"><i></i><i></i><i></i></div><div class="sub">Waiting for ${n} to pick…</div>
+  <div class="mini" style="margin-top:16px">${S.top.map(p=>`<div style="background:${BG[p.art]}">${icon(p.art,44)}</div>`).join('')}</div>
+  <div class="sub" style="margin-top:12px">We’ll notify you the moment she chooses. If she passes on all three, you get fresh ideas.</div></div>
+  <div class="foot"><button class="btn alt" data-act="cancellink">Choose myself instead</button></div>`;
+  return bar('Send a Gift Link','top')+`<div class="body">
+  <div class="lbl" style="margin-top:0">Shortlist (${n} won’t see prices)</div>
+  <div class="mini">${S.top.map(p=>`<div style="background:${BG[p.art]}">${icon(p.art,44)}</div>`).join('')}</div>
+  <div class="lbl">To</div><div class="panel" style="padding:10px 12px">${n} · (555) 014-2290</div>
+  <div class="lbl">Preview</div><div class="bubble">Someone wants to send you a ${esc(S.rec.occasion.toLowerCase())} gift 🎁 Pick your favorite! walmart.com/gift-link/8F2K</div>
+  <div class="tog" style="margin-top:12px"><span><b>Group gift</b><div class="sub">Siblings swipe too; most right-swipes wins, cost is split</div></span><button class="sw" role="switch" aria-checked="false" data-act="grp" aria-label="Group gift"></button></div>
+  </div><div class="foot"><button class="btn sun" data-act="sendlink">Send Gift Link</button></div>`;
+}
+function vPersonal(){
+  return bar('Personalize','top')+`<div class="body">
+  <div class="lbl" style="margin-top:0">Tone</div><div class="row">${Object.entries(TONES).map(([k,l])=>`<button class="chip" aria-pressed="${S.tone===k}" data-tone="${k}">${l}</button>`).join('')}</div>
+  <div class="lbl">Your message, drafted in your style${S.privacy==='Full'?' (learned from your past notes)':''}</div>
+  <textarea class="field" id="f-msg">${esc(S.msg)}</textarea>
+  <div class="row" style="margin-top:8px"><button class="chip" data-act="redraft">Rewrite</button></div>
+  <div class="tog"><span><b>Gift wrap</b><div class="sub">Holiday paper and tag, $4.97</div></span><button class="sw" role="switch" aria-checked="${S.wrap}" data-act="wrap" aria-label="Gift wrap"></button></div>
+  <div class="tog"><span><b>Gift receipt</b><div class="sub">No prices; easy exchange if the size or taste is off</div></span><button class="sw" role="switch" aria-checked="${S.receipt}" data-act="receipt" aria-label="Gift receipt"></button></div>
+  </div><div class="foot"><button class="btn" data-go="checkout">Continue to checkout</button></div>`;
+}
+function vCheckout(){
+  const p=CAT.find(x=>x.id===(S.linkPick||S.pick)); if(!p) return vTop();
+  const wrap=S.wrap?4.97:0; const extra=S.cart.filter(c=>c.id!==p.id);
+  const sum=p.price+wrap+extra.reduce((a,c)=>a+c.price,0);
+  return bar('Checkout','personal')+`<div class="body">
+  <div class="panel"><div class="line"><span>${esc(p.name)}</span><span>${money(p.price)}</span></div>${extra.map(c=>`<div class="line"><span>${esc(c.name)} <span class="sub">(★ added from swipe)</span></span><span>${money(c.price)}</span></div>`).join('')}${S.wrap?`<div class="line"><span>Gift wrap</span><span>$4.97</span></div>`:''}<div class="line"><span>Shipping</span><span>Free</span></div><div class="line" style="font-weight:800;border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span>Total before tax</span><span>${money(sum)}</span></div></div>
+  <div class="panel" style="margin-top:12px"><div class="ok">Arrives ${fmt(addDays(today,p.eta))}, before your ${fmt(new Date(S.rec.by+'T00:00:00'))} deadline</div><div class="sub">Ships to ${esc(S.rec.name)} · ZIP ${esc(S.rec.zip)}${S.receipt?' · gift receipt included':''}</div></div>
+  <div class="panel" style="margin-top:12px"><div class="sub">Message</div><div style="white-space:pre-wrap;font-size:14px">${esc(S.msg)}</div></div>
+  </div><div class="foot"><button class="btn" data-act="order">Place order (demo)</button></div>`;
+}
+function vDone(){
+  const p=CAT.find(x=>x.id===(S.linkPick||S.pick));
+  return bar('Order placed')+`<div class="body">
+  <div class="hero"><h2>On its way</h2><div style="color:#dce7ff">${esc(p?p.name:'')} arrives ${p?fmt(addDays(today,p.eta)):''}. Tracking updates will follow.</div></div>
+  <div class="panel"><b>Remembered for next time</b>
+  <div class="sub" style="margin:4px 0 10px">${S.privacy==='Guest'?'Guest mode: nothing was saved.':`Saved to ${esc(S.rec.name)}'s gift history. We'll remind you 3 weeks before next ${esc(S.rec.occasion)} and avoid repeats.`}</div>
+  <div class="row"><button class="chip" data-go="tell">Edit profile</button><button class="chip" data-act="clear">Clear ${esc(S.rec.name)}'s history</button></div></div>
+  <div class="panel" style="margin-top:12px"><b>Liked but not bought</b><div class="sub">${S.liked.filter(x=>x.id!==(S.linkPick||S.pick)).map(x=>esc(x.name)).join(' · ')||'None'}</div><div class="sub" style="margin-top:4px">Kept as ideas for ${esc(S.rec.name)}'s birthday.</div></div>
+  </div><div class="foot"><button class="btn alt" data-act="restart">Start a new gift</button></div>`;
+}
+const GIFT_SVG='<svg class="gifticon" viewBox="0 0 96 96" aria-hidden="true"><rect x="14" y="40" width="68" height="46" rx="6" fill="#0053e2"/><rect x="10" y="28" width="76" height="16" rx="5" fill="#2f74f0"/><rect x="43" y="28" width="10" height="58" fill="#ffc220"/><path d="M48 28c-6-14-24-16-22-4 1 6 14 5 22 4zM48 28c6-14 24-16 22-4-1 6-14 5-22 4z" fill="#ffc220"/></svg>';
+const rstatus=(dark)=>`<div class="status" style="${dark?'color:#fff;position:absolute;left:0;right:0;top:0;z-index:2':''}"><span>9:41</span><span>5G ▮▮▮</span></div>`;
+const rurl=()=>rstatus()+`<div class="url">🔒 walmart.com/gift-link/8F2K</div>`;
+function rvLock(){
+  const d=today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  return rstatus(true)+`<div class="lock"><div class="time">9:41</div><div class="date">${d}</div>
+  ${S.linkSent&&!S.linkPick?`<button class="notif" data-r="open"><span class="app">✉</span><span><b>Wendy</b> <small>· now</small><br>Someone wants to send you a ${esc(S.rec.occasion.toLowerCase())} gift 🎁 Pick your favorite! <u>walmart.com/gift-link/8F2K</u></span></button>`:`<div class="quiet">No new notifications</div>`}
+  </div>`;
+}
+function rvLand(){
+  return rurl()+`<div class="body center">${GIFT_SVG}
+  <div class="rh">Wendy wants to send you a ${esc(S.rec.occasion.toLowerCase())} gift</div>
+  <div class="sub" style="font-size:15px">See all three ideas together and choose the one you’d love. Prices are hidden, so it stays a surprise.</div>
+  <div class="pills"><span>3 ideas</span><span>About 30 seconds</span><span>No app or sign-up</span></div>
+  </div><div class="foot"><button class="btn" data-r="start">Start</button></div>`;
+}
+function rvSwipe(){
+  return rurl()+`<div class="body">
+  <div class="rh" style="font-size:21px;margin-top:0">Which one would you love?</div>
+  <div class="sub" style="margin-bottom:12px">Tap one to choose. Prices are hidden.</div>
+  <div class="pick">${S.top.map(p=>`<button class="opt" data-ro="${p.id}" aria-pressed="${R.sel===p.id}"><span class="a" style="background:${BG[p.art]}">${icon(p.art,76)}</span><span style="padding-right:26px"><b>${esc(p.name)}</b><span class="sub" style="display:block">${esc(DESC[p.id]||'Picked with you in mind.')}</span></span><span class="ck" aria-hidden="true">${R.sel===p.id?'✓':''}</span></button>`).join('')}</div>
+  <button class="linkbtn" data-r="nonefit">None of these feel right</button>
+  </div><div class="foot"><button class="btn" data-r="confirm" ${R.sel?'':'disabled style="opacity:.45"'}>${R.sel?'Choose this gift':'Tap a gift to choose'}</button></div>`;
+}
+function rvNone(){
+  return rurl()+`<div class="body center">${GIFT_SVG}<div class="rh">Not quite right?</div><div class="sub" style="font-size:15px">No problem. We’ll tell Wendy you’d like something different, without saying why.</div></div>
+  <div class="foot"><button class="btn" data-r="ask">Ask for other ideas</button></div>`;
+}
+function rvDone(){
+  return rurl()+`<div class="body center"><div class="big-ok">✓</div><div class="rh">All set!</div>
+  <div class="sub" style="font-size:16px">Your gift is on its way soon.</div>
+  <div class="panel" style="margin-top:18px;text-align:left"><b>No prices, no spoilers</b><div class="sub">Wendy takes care of the rest. Enjoy the surprise.</div></div></div>`;
+}
+const RVIEWS={lock:rvLock,land:rvLand,swipe:rvSwipe,none:rvNone,done:rvDone};
+const rscreen=document.getElementById('rscreen');
+function renderR(){ rscreen.innerHTML=(RVIEWS[R.screen]||rvLock)() }
+function rchoose(){
+  const p=S.top.find(x=>x.id===R.sel); if(!p) return;
+  S.linkPick=p.id; S.msg=''; R.screen='done'; S.screen='link'; renderR(); toast(`${S.rec.name} picked a gift. You’ve been notified.`);
+}
+const VIEWS={home:vHome,tell:vTell,swipe:vSwipe,roundEnd:vRoundEnd,top:vTop,link:vLink,personal:vPersonal,checkout:vCheckout,done:vDone};
+
+function side(){
+  document.getElementById('steps').innerHTML=STEPS.map(([k,l])=>`<button data-jump="${k}" aria-current="${S.screen===k||(k==='swipe'&&S.screen==='roundEnd')}">${l}</button>`).join('');
+  const p=S.screen==='swipe'?S.current:(CAT.find(x=>x.id===(S.linkPick||S.pick))||null);
+  document.getElementById('scoreFor').textContent=p?('Card: '+p.name):'Start swiping to see each card’s score';
+  if(p){ const x=parts(p); const w=Math.min(.6,nSwipes()*.08); const L=learned(p,false);
+    document.getElementById('score').innerHTML=Object.entries(W).map(([k,wt])=>`<div class="meter"><span>${k} ×${wt}</span><span class="tr"><span class="fl" style="width:${(x[k]*100).toFixed(0)}%"></span></span><span>${x[k].toFixed(2)}</span></div>`).join('')+
+    `<div class="meter"><span><b>From swipes</b></span><span class="tr"><span class="fl s" style="width:${(L*100).toFixed(0)}%"></span></span><span>${L.toFixed(2)}</span></div><div class="sub">Final ${total(p,false).toFixed(2)} = ${(1-w).toFixed(2)} × score ${prior(p).toFixed(2)} + ${w.toFixed(2)} × swipes</div>`;
+  } else document.getElementById('score').innerHTML='<div class="sub">—</div>';
+  const D=S.delta||{};
+  document.getElementById('learn').innerHTML=TAGS.map(t=>{const b=S.post[t];const m=b.a/(b.a+b.b);const d=D[t];const dl=d?`<span class="dl ${d>0?'up':'dn'}">${d>1?'▲▲':d>0?'▲':'▼'}</span>`:'';return `<div class="meter"><span>${t}${S.rec.tags.includes(t)?' ●':''}${dl}</span><span class="tr"><span class="fl s" style="width:${(m*100).toFixed(0)}%"></span></span><span>${m.toFixed(2)}</span></div>`}).join('')+`<div class="sub">● you entered · ▲ like · ▲▲ cart (counts double) · ▼ pass</div>`;
+  const e=eligible();
+  document.getElementById('filters').innerHTML=`<b>${e.length}</b> of ${CAT.length} gifts pass: in budget ${money(S.rec.min)}–${money(S.rec.max)}, arrive before ${fmt(new Date(S.rec.by+'T00:00:00'))}, in stock · privacy <b>${S.privacy}</b>${S.surprise?' · Surprise me':''}`;
+}
+function render(){
+  screen.innerHTML=(VIEWS[S.screen]||vHome)()+(S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:'');
+  side(); bindDrag('top','sy','sn',fly); renderR();
+}
+function readTell(){
+  const g=id=>document.getElementById(id); if(!g('f-name')) return;
+  S.rec.name=g('f-name').value.trim()||'Recipient'; S.rec.rel=g('f-rel').value;
+  S.rec.min=Math.max(0,+g('f-min').value||0); S.rec.max=Math.max(S.rec.min+5,+g('f-max').value||S.rec.min+5);
+  S.rec.by=g('f-by').value||S.rec.by; S.rec.zip=g('f-zip').value.replace(/\D/g,'').slice(0,5)||S.rec.zip;
+}
+function bindDrag(id,yesId,noId,onFly){
+  const el=document.getElementById(id); if(!el) return;
+  let x0=0,y0=0,dx=0,dy=0,on=false;
+  el.addEventListener('pointerdown',e=>{on=true;x0=e.clientX;y0=e.clientY;el.setPointerCapture(e.pointerId);el.classList.add('drag')});
+  el.addEventListener('pointermove',e=>{if(!on)return;dx=e.clientX-x0;dy=e.clientY-y0;el.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;document.getElementById(yesId).style.opacity=Math.max(0,dx/100);document.getElementById(noId).style.opacity=Math.max(0,-dx/100)});
+  el.addEventListener('pointerup',()=>{if(!on)return;on=false;el.classList.remove('drag');
+    if(dx>100) onFly('right'); else if(dx<-100) onFly('left'); else if(dy<-110&&id==='top') onFly('up'); else el.style.transform=''; dx=dy=0});
+}
+function fly(dir){ const el=document.getElementById('top'); if(!el){swipe(dir);return}
+  el.style.transform=dir==='left'?'translate(-140%,20px) rotate(-20deg)':dir==='right'?'translate(140%,20px) rotate(20deg)':'translate(0,-140%)';
+  setTimeout(()=>swipe(dir),matchMedia('(prefers-reduced-motion:reduce)').matches?0:220) }
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
+  if(S.screen==='tell') readTell();
+  if(d.go){ go(d.go); return }
+  if(d.jump){ const k=d.jump; if(['top','link','personal','checkout','done'].includes(k)&&!S.top.length) buildTop(); if(k==='swipe'){S.screen='swipe';if(!S.current)S.current=nextCard();render();return} go(k); return }
+  if(d.priv){ S.privacy=d.priv; render(); return }
+  if(d.tag){ const t=S.rec.tags; S.rec.tags=t.includes(d.tag)?t.filter(x=>x!==d.tag):[...t,d.tag]; render(); return }
+  if(d.age){ S.rec.age=d.age; render(); return }
+  if(d.occ){ S.rec.occasion=d.occ; S.msg=''; render(); return }
+  if(d.sw){ fly(d.sw); return }
+  if(d.style){ S.style=d.style; S.emptyRounds=0; render(); return }
+  if(d.pick){ S.pick=d.pick; S.linkPick=null; S.msg=''; render(); return }
+  if(d.ref){ S.refine=S.refine===d.ref?null:d.ref; buildTop(); render(); return }
+  if(d.ro){ R.sel=d.ro; renderR(); return }
+  if(d.r){ if(d.r==='open') R.screen='land'; else if(d.r==='start'){R.screen='swipe';R.sel=null} else if(d.r==='confirm'){ rchoose(); return } else if(d.r==='nonefit'){R.screen='none'} else if(d.r==='ask'){ S.linkSent=false; resetR(); S.round++; S.inRound=0; S.current=nextCard(); S.screen='swipe'; toast(`${S.rec.name} passed on all three. Here are fresh ideas.`); return } renderR(); return }
+  if(d.tone){ S.tone=d.tone; draftMsg(); render(); return }
+  const a=d.act;
+  if(a==='newrec'){ S.rec={name:'Alex',rel:'Friend',age:'18–29',tags:[],occasion:'Birthday',min:20,max:40,by:ymd(addDays(today,7)),zip:'94704',last:'none yet'}; resetLearning(); S.current=null; go('tell') }
+  else if(a==='surprise'){ S.surprise=!S.surprise; render() }
+  else if(a==='start'){ resetLearning(); resetR(); S.current=nextCard(); S.screen='swipe'; render() }
+  else if(a==='more'){ S.round++; S.inRound=0; S.current=nextCard(); S.screen='swipe'; render() }
+  else if(a==='totop'){ buildTop(); go('top') }
+  else if(a==='choose'){ S.linkPick=null; S.linkSent=false; resetR(); S.msg=''; go('personal') }
+  else if(a==='linkcontinue'){ go('personal') }
+  else if(a==='sendlink'){ S.linkSent=true; S.linkPick=null; resetR(); toast(`Gift Link sent to ${S.rec.name}.`) }
+  else if(a==='cancellink'){ S.linkSent=false; resetR(); go('top') }
+  else if(a==='grp'){ b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true') }
+  else if(a==='redraft'){ const k=Object.keys(TONES); S.tone=k[(k.indexOf(S.tone)+1)%k.length]; draftMsg(); render() }
+  else if(a==='wrap'){ S.wrap=!S.wrap; render() }
+  else if(a==='receipt'){ S.receipt=!S.receipt; render() }
+  else if(a==='order'){ S.ordered=true; const p=CAT.find(x=>x.id===(S.linkPick||S.pick)); if(S.privacy!=='Guest'&&p) S.rec.last=p.name+' ('+today.getFullYear()+')'; go('done') }
+  else if(a==='clear'){ S.rec.last='none'; resetLearning(); toast(`${S.rec.name}'s history and learned tastes were cleared.`) }
+  else if(a==='restart'){ resetLearning(); resetR(); S.current=null; go('home') }
+});
+document.addEventListener('input',e=>{ if(e.target.id==='f-msg') S.msg=e.target.value });
+document.addEventListener('change',e=>{ if(S.screen==='tell' && e.target.id && e.target.id.startsWith('f-')){ readTell(); side(); const n=screen.querySelector('.body .sub:last-child'); if(n) n.textContent=`${eligible().length} of ${CAT.length} gifts are in stock, in budget and arrive in time.` } });
+document.addEventListener('keydown',e=>{ if(S.screen!=='swipe'||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(e.key==='ArrowLeft') fly('left'); if(e.key==='ArrowRight') fly('right'); if(e.key==='ArrowUp'){e.preventDefault();fly('up')} });
+render();
+}
+</script>
+</body>
+</html>

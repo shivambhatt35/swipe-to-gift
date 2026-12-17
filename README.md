@@ -1,5 +1,3 @@
-# swipe-to-gift
-Swipe-based gift discovery, adaptive Bayesian recommendations and price-free Gift Link | UC Berkeley × Walmart Case Competition
 # Swipe to Gift
 
 **Aisle 10 · Team 10 | UC Berkeley × Walmart Case Competition | December 2026**
